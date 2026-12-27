@@ -1,12 +1,31 @@
 <?php
 require __DIR__ . '/../src/db.php';
+
+function h(string $s): string {
+    return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
+}
+
+function card(array $p, string $class = ''): void { ?>
+  <article class="card <?= $class ?>"
+           data-month="<?= date('n', strtotime($p['post_date'])) ?>"
+           data-title="<?= h($p['title']) ?>">
+    <img src="<?= h($p['image'] ?? 'images/sample.jpg') ?>" alt="" class="w-full aspect-[4/3] object-cover">
+    <p class="text-xs mt-2"><?= date('n.j', strtotime($p['post_date'])) ?></p>
+    <p><?= h($p['title']) ?></p>
+  </article>
+<?php }
+
+function heading(string $text): void { ?>
+  <h2 class="font-display text-5xl text-center text-black w-fit mx-auto px-8 pb-1 mb-8 border-b-2 border-line"><?= h($text) ?></h2>
+<?php }
+
+$posts = $pdo->query('SELECT * FROM posts ORDER BY post_date DESC, id DESC')->fetchAll();
+
 require __DIR__ . '/../src/header.php';
 ?>
 
-
-<!-- トップ画像 -->
 <div class="h-[28rem] bg-cover bg-center flex items-center justify-center mt-14"
-     style="background-image: url('./images/mainvisual.jpg')">
+     style="background-image: url('images/mainvisual.jpg')">
   <h1 class="font-display text-5xl text-white text-center bg-black/40 px-6 py-6 leading-tight">
     Studyabroad<br>in<br>Salzburg
   </h1>
@@ -14,7 +33,6 @@ require __DIR__ . '/../src/header.php';
 
 <main class="max-w-2xl mx-auto bg-cream px-6 sm:px-10 py-10 space-y-20">
 
-  <!-- Diary -->
   <section id="diary" class="scroll-mt-20">
     <?php heading('Diary'); ?>
 
@@ -44,11 +62,10 @@ require __DIR__ . '/../src/header.php';
     <p id="diary-empty" class="hidden text-center text-sm mt-4">この月の日記はまだありません</p>
   </section>
 
-  <!-- Article と Trips -->
   <?php foreach (['article' => 'Article', 'travel' => 'Trips'] as $type => $label): ?>
     <section id="<?= $type ?>" data-list class="scroll-mt-20">
       <?php heading($label); ?>
-      <input type="search" placeholder="🔍検索" class="w-full border rounded-full px-3 py-1 mb-6">
+      <input type="search" placeholder="🔍検索" class="w-full border rounded-full px-4 py-1 mb-6">
       <div class="grid grid-cols-2 gap-x-8 gap-y-6">
         <?php foreach ($posts as $p) {
             if ($p['type'] === $type) card($p);
@@ -58,7 +75,6 @@ require __DIR__ . '/../src/header.php';
     </section>
   <?php endforeach; ?>
 
-  <!-- Countries -->
   <section id="countries" class="scroll-mt-20">
     <?php heading('Countries'); ?>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-5">
@@ -77,4 +93,5 @@ require __DIR__ . '/../src/header.php';
     </div>
   </section>
 </main>
+
 <?php require __DIR__ . '/../src/footer.php'; ?>
