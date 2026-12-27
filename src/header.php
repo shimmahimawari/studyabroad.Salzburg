@@ -17,12 +17,13 @@
   </style>
 </head>
 <body id="top" class="bg-beige text-brown">
+<?php if (empty($hideNav)): ?>
 <header class="fixed top-0 inset-x-0 z-20 bg-brown text-white">
   <nav class="max-w-2xl mx-auto flex justify-around py-4 font-display text-lg">
     <a href="/#diary">Diary</a>
     <a href="/#article">Article</a>
     <a href="/#travel">Trips</a>
     <a href="/#countries">Countries</a>
-    <a href="/edit.php">＋書く</a>
   </nav>
 </header>
+<?php endif; ?>
