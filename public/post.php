@@ -27,7 +27,16 @@ require __DIR__ . '/../src/header.php';
       <img src="<?= h($post['image']) ?>" alt="" class="w-full mb-6">
     <?php endif; ?>
     <p class="whitespace-pre-wrap leading-relaxed"><?= h($post['body']) ?></p>
-  <?php else: ?>
+    
+    <div class="flex justify-end gap-4 mt-10">
+        <a href="edit.php?id=<?= (int) $post['id'] ?>" class="border border-brown px-4 py-2">編集</a>
+        <form method="post" action="delete.php" onsubmit="return confirm('削除しますか？')">
+            <input type="hidden" name="id" value="<?= (int) $post['id'] ?>">
+            <button type="submit" class="bg-brown text-white px-4 py-2">削除</button>
+        </form>
+    </div>
+
+    <?php else: ?>
     <p class="mt-8">投稿が見つかりません</p>
   <?php endif; ?>
 </main>

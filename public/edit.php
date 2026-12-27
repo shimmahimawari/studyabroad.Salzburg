@@ -5,17 +5,34 @@ function h(string $s): string {
     return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 }
 
+// URLにidがあれば編集、なければ新規作成
+$id = (int) ($_GET['id'] ?? 0);
+$post = null;
+if ($id) {
+    $stmt = $pdo->prepare('SELECT * FROM posts WHERE id = ?');
+    $stmt->execute([$id]);
+    $post = $stmt->fetch();
+    if (!$post) {
+        http_response_code(404);
+        exit('投稿が見つかりません');
+    }
+}
+
 $types = ['diary' => 'Diary', 'article' => 'Article', 'travel' => 'Trip'];
 $error = '';
-$type = $_POST['type'] ?? $_GET['type'] ?? 'diary';
-$title = trim($_POST['title'] ?? '');
-$body = trim($_POST['body'] ?? '');
-$date = $_POST['post_date'] ?? date('Y-m-d');
+$type = $_POST['type'] ?? $post['type'] ?? $_GET['type'] ?? 'diary';
+$title = trim($_POST['title'] ?? $post['title'] ?? '');
+$body = trim($_POST['body'] ?? $post['body'] ?? '');
+$date = $_POST['post_date'] ?? $post['post_date'] ?? date('Y-m-d');
 
-// 投稿ボタンが押されたら文字を保存する
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!isset($types[$type]) || $title === '' || $body === '' || $date === '') {
         $error = 'すべての項目を入力してください';
+    } elseif ($id) {
+        $stmt = $pdo->prepare('UPDATE posts SET type = ?, title = ?, body = ?, post_date = ? WHERE id = ?');
+        $stmt->execute([$type, $title, $body, $date, $id]);
+        header("Location: /post.php?id={$id}");
+        exit;
     } else {
         $stmt = $pdo->prepare('INSERT INTO posts (type, title, body, post_date) VALUES (?, ?, ?, ?)');
         $stmt->execute([$type, $title, $body, $date]);
