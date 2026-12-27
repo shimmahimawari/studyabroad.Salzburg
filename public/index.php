@@ -10,9 +10,11 @@ function card(array $p, string $class = ''): void { ?>
   <article class="card <?= $class ?>"
            data-month="<?= date('n', strtotime($p['post_date'])) ?>"
            data-title="<?= h($p['title']) ?>">
-    <img src="<?= h($p['image'] ?? 'images/sample.jpg') ?>" alt="" class="w-full aspect-[4/3] object-cover">
-    <p class="text-xs mt-2"><?= date('n.j', strtotime($p['post_date'])) ?></p>
-    <p><?= h($p['title']) ?></p>
+    <a href="post.php?id=<?= (int) $p['id'] ?>" class="block">
+      <img src="<?= h($p['image'] ?? 'images/sample.jpg') ?>" alt="" class="w-full aspect-[4/3] object-cover">
+      <p class="text-xs mt-2"><?= date('n.j', strtotime($p['post_date'])) ?></p>
+      <p><?= h($p['title']) ?></p>
+    </a>
   </article>
 <?php }
 
