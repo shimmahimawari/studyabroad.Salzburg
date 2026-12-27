@@ -5,17 +5,34 @@ function h(string $s): string {
     return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 }
 
+// URLにidがあれば編集、なければ新規作成
+$id = (int) ($_GET['id'] ?? 0);
+$post = null;
+if ($id) {
+    $stmt = $pdo->prepare('SELECT * FROM posts WHERE id = ?');
+    $stmt->execute([$id]);
+    $post = $stmt->fetch();
+    if (!$post) {
+        http_response_code(404);
+        exit('投稿が見つかりません');
+    }
+}
+
 $types = ['diary' => 'Diary', 'article' => 'Article', 'travel' => 'Trip'];
 $error = '';
-$type = $_POST['type'] ?? $_GET['type'] ?? 'diary';
-$title = trim($_POST['title'] ?? '');
-$body = trim($_POST['body'] ?? '');
-$date = $_POST['post_date'] ?? date('Y-m-d');
+$type = $_POST['type'] ?? $post['type'] ?? $_GET['type'] ?? 'diary';
+$title = trim($_POST['title'] ?? $post['title'] ?? '');
+$body = trim($_POST['body'] ?? $post['body'] ?? '');
+$date = $_POST['post_date'] ?? $post['post_date'] ?? date('Y-m-d');
 
-// 投稿ボタンが押されたら文字を保存する
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!isset($types[$type]) || $title === '' || $body === '' || $date === '') {
         $error = 'すべての項目を入力してください';
+    } elseif ($id) {
+        $stmt = $pdo->prepare('UPDATE posts SET type = ?, title = ?, body = ?, post_date = ? WHERE id = ?');
+        $stmt->execute([$type, $title, $body, $date, $id]);
+        header("Location: /post.php?id={$id}");
+        exit;
     } else {
         $stmt = $pdo->prepare('INSERT INTO posts (type, title, body, post_date) VALUES (?, ?, ?, ?)');
         $stmt->execute([$type, $title, $body, $date]);
@@ -24,11 +41,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$hideNav = true;
 require __DIR__ . '/../src/header.php';
 ?>
-<main class="w-[70%] mx-auto mt-8 bg-cream min-h-[calc(100vh-1rem)] px-6 sm:px-12 pt-4 pb-28">
-  <a href="/" aria-label="戻る" class="text-4xl">←</a>
+<main class="w-[70%] mx-auto mt-12 bg-cream min-h-[calc(100vh-1rem)] px-6 sm:px-12 pt-4 pb-28">
+  <a href="/" aria-label="戻る" class="text-4xl">×</a>
   <p class="text-red-600"><?= h($error) ?></p>
 
   <form id="post-form" method="post" class="space-y-4 mt-8">
@@ -48,21 +64,23 @@ require __DIR__ . '/../src/header.php';
       <input type="text" name="title" value="<?= h($title) ?>" maxlength="100" required class="block w-full border rounded-full px-4 py-1 font-sans text-base">
     </label>
 
-    <div id="editor" contenteditable="true" role="textbox" aria-label="本文"
-         class="min-h-80 border rounded-3xl p-4 whitespace-pre-wrap"><?= h($body) ?></div>
-    <input type="hidden" name="body" id="body">
+    <div>
+  <div id="editor" contenteditable="true" role="textbox" aria-label="本文"
+       class="min-h-80 border rounded-3xl p-4 pb-16 whitespace-pre-wrap"><?= h($body) ?></div>
+  <div class="sticky bottom-16 -mt-14 h-14 flex items-center justify-end pr-3 pointer-events-none">
+    <label class="pointer-events-auto cursor-pointer bg-brown text-white rounded-full px-4 py-2 text-sm">
+      Picture
+      <input id="photo" type="file" accept="image/*" class="hidden">
+    </label>
+  </div>
+</div>
+<input type="hidden" name="body" id="body">
 
     <div class="text-right">
       <button type="submit" class="bg-brown text-white font-display text-lg px-4 py-2">Post</button>
     </div>
   </form>
 </main>
-
-<div id="toolbar" class="fixed bottom-0 inset-x-0 bg-beige border-t p-2 text-center">
-  <label class="inline-block cursor-pointer px-4 py-1">📷 写真を追加
-    <input id="photo" type="file" accept="image/*" class="hidden">
-  </label>
-</div>
 
 <script>
 const editor = document.getElementById('editor');
@@ -108,16 +126,7 @@ document.getElementById('post-form').addEventListener('submit', () => {
   document.getElementById('body').value = editor.innerText;
 });
 
-// スマホのキーボードの上に写真ボタンを出す
-const viewport = window.visualViewport;
-if (viewport) {
-  const moveToolbar = () => {
-    const gap = window.innerHeight - viewport.height - viewport.offsetTop;
-    document.getElementById('toolbar').style.bottom = `${Math.max(0, gap)}px`;
-  };
-  viewport.addEventListener('resize', moveToolbar);
-  viewport.addEventListener('scroll', moveToolbar);
-}
 </script>
+<footer class="fixed bottom-0 inset-x-0 z-20 h-12 bg-brown text-white text-sm flex items-center justify-center">© Hima</footer>
 </body>
 </html>
