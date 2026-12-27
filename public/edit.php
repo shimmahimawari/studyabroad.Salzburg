@@ -64,20 +64,23 @@ require __DIR__ . '/../src/header.php';
       <input type="text" name="title" value="<?= h($title) ?>" maxlength="100" required class="block w-full border rounded-full px-4 py-1 font-sans text-base">
     </label>
 
-    <div id="editor" contenteditable="true" role="textbox" aria-label="本文"
-         class="min-h-80 border rounded-3xl p-4 whitespace-pre-wrap"><?= h($body) ?></div>
-    <input type="hidden" name="body" id="body">
+    <div>
+  <div id="editor" contenteditable="true" role="textbox" aria-label="本文"
+       class="min-h-80 border rounded-3xl p-4 pb-16 whitespace-pre-wrap"><?= h($body) ?></div>
+  <div class="sticky bottom-16 -mt-14 h-14 flex items-center justify-end pr-3 pointer-events-none">
+    <label class="pointer-events-auto cursor-pointer bg-brown text-white rounded-full px-4 py-2 text-sm">
+      Picture
+      <input id="photo" type="file" accept="image/*" class="hidden">
+    </label>
+  </div>
+</div>
+<input type="hidden" name="body" id="body">
 
     <div class="text-right">
       <button type="submit" class="bg-brown text-white font-display text-lg px-4 py-2">Post</button>
     </div>
   </form>
 </main>
-
-<div id="toolbar" class="fixed bottom-12 inset-x-0 z-10 bg-beige border-t p-2 text-center">  <label class="inline-block cursor-pointer px-4 py-1">📷 写真を追加
-    <input id="photo" type="file" accept="image/*" class="hidden">
-  </label>
-</div>
 
 <script>
 const editor = document.getElementById('editor');
@@ -123,16 +126,6 @@ document.getElementById('post-form').addEventListener('submit', () => {
   document.getElementById('body').value = editor.innerText;
 });
 
-// スマホのキーボードの上に写真ボタンを出す
-const viewport = window.visualViewport;
-if (viewport) {
-  const moveToolbar = () => {
-    const gap = window.innerHeight - viewport.height - viewport.offsetTop;
-    document.getElementById('toolbar').style.bottom = gap > 100 ? `${gap}px` : '';
-  };
-  viewport.addEventListener('resize', moveToolbar);
-  viewport.addEventListener('scroll', moveToolbar);
-}
 </script>
 <footer class="fixed bottom-0 inset-x-0 z-20 h-12 bg-brown text-white text-sm flex items-center justify-center">© Hima</footer>
 </body>
