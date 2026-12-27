@@ -1,41 +1,8 @@
 <?php
 require __DIR__ . '/../src/db.php';
-
-function h(string $s): string {
-    return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
-}
-
-// 仮のデータ（あとでDBから取得する形に変える）
-$posts = [];
-foreach (['diary', 'article', 'travel'] as $type) {
-    for ($i = 1; $i <= 6; $i++) {
-        $posts[] = [
-            'type' => $type,
-            'title' => "タイトル{$i}",
-            'post_date' => $i <= 5 ? '2027-01-12' : '2027-02-12',
-            'image' => 'images/sample.jpg',
-        ];
-    }
-}
-
-// カード1枚を表示する
-function card(array $p, string $class = ''): void { ?>
-  <article class="card <?= $class ?>"
-           data-month="<?= date('n', strtotime($p['post_date'])) ?>"
-           data-title="<?= h($p['title']) ?>">
-    <img src="<?= h($p['image']) ?>" alt="" class="w-full aspect-[4/3] object-cover">
-    <p class="text-xs mt-2"><?= date('n.j', strtotime($p['post_date'])) ?></p>
-    <p><?= h($p['title']) ?></p>
-  </article>
-<?php }
-
-// 見出し
-function heading(string $text): void { ?>
-  <h2 class="font-display text-5xl text-center text-black w-fit mx-auto px-8 pb-1 mb-8 border-b-2 border-line"><?= h($text) ?></h2>
-<?php }
-
 require __DIR__ . '/../src/header.php';
 ?>
+
 
 <!-- トップ画像 -->
 <div class="h-[28rem] bg-cover bg-center flex items-center justify-center mt-14"
@@ -110,5 +77,4 @@ require __DIR__ . '/../src/header.php';
     </div>
   </section>
 </main>
-
 <?php require __DIR__ . '/../src/footer.php'; ?>
