@@ -14,10 +14,9 @@ if (!$post) {
     http_response_code(404);
 }
 
-$hideNav = true;
 require __DIR__ . '/../src/header.php';
 ?>
-<main class="w-[70%] mx-auto bg-cream min-h-screen px-6 sm:px-12 pt-4 pb-10">
+<main class="w-[70%] mx-auto bg-cream min-h-screen px-6 sm:px-12 pt-20 pb-20">
   <div class="flex justify-between items-center">
     <a href="/" aria-label="戻る" class="text-4xl">×</a>
 
@@ -37,7 +36,7 @@ require __DIR__ . '/../src/header.php';
 
   <?php if ($post): ?>
     <div class="flex items-end justify-between gap-4 mt-8 mb-6 border-b-2 border-line pb-2">
-        <h1 class="text-2xl min-w-0 break-words"><?= h($post['title']) ?></h1>
+        <h1 class="text-2xl font-semibold min-w-0 break-words"><?= h($post['title']) ?></h1>
         <p class="text-sm shrink-0"><?= date('Y.n.j', strtotime($post['post_date'])) ?></p>
     </div>
     <?php if ($post['image']): ?>
@@ -48,5 +47,6 @@ require __DIR__ . '/../src/header.php';
     <p class="mt-8">投稿が見つかりません</p>
   <?php endif; ?>
 </main>
+<footer class="fixed bottom-0 inset-x-0 z-20 h-12 bg-brown text-white text-sm flex items-center justify-center">© Hima</footer>
 </body>
 </html>

@@ -41,10 +41,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$hideNav = true;
 require __DIR__ . '/../src/header.php';
 ?>
-<main class="w-[70%] mx-auto mt-8 bg-cream min-h-[calc(100vh-1rem)] px-6 sm:px-12 pt-4 pb-28">
+<main class="w-[70%] mx-auto mt-12 bg-cream min-h-[calc(100vh-1rem)] px-6 sm:px-12 pt-4 pb-28">
   <a href="/" aria-label="戻る" class="text-4xl">×</a>
   <p class="text-red-600"><?= h($error) ?></p>
 
@@ -75,8 +74,7 @@ require __DIR__ . '/../src/header.php';
   </form>
 </main>
 
-<div id="toolbar" class="fixed bottom-0 inset-x-0 bg-beige border-t p-2 text-center">
-  <label class="inline-block cursor-pointer px-4 py-1">📷 写真を追加
+<div id="toolbar" class="fixed bottom-12 inset-x-0 z-10 bg-beige border-t p-2 text-center">  <label class="inline-block cursor-pointer px-4 py-1">📷 写真を追加
     <input id="photo" type="file" accept="image/*" class="hidden">
   </label>
 </div>
@@ -130,11 +128,12 @@ const viewport = window.visualViewport;
 if (viewport) {
   const moveToolbar = () => {
     const gap = window.innerHeight - viewport.height - viewport.offsetTop;
-    document.getElementById('toolbar').style.bottom = `${Math.max(0, gap)}px`;
+    document.getElementById('toolbar').style.bottom = gap > 100 ? `${gap}px` : '';
   };
   viewport.addEventListener('resize', moveToolbar);
   viewport.addEventListener('scroll', moveToolbar);
 }
 </script>
+<footer class="fixed bottom-0 inset-x-0 z-20 h-12 bg-brown text-white text-sm flex items-center justify-center">© Hima</footer>
 </body>
 </html>
