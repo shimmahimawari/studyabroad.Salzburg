@@ -45,7 +45,7 @@ $hideNav = true;
 require __DIR__ . '/../src/header.php';
 ?>
 <main class="w-[70%] mx-auto mt-8 bg-cream min-h-[calc(100vh-1rem)] px-6 sm:px-12 pt-4 pb-28">
-  <a href="/" aria-label="戻る" class="text-4xl">←</a>
+  <a href="/" aria-label="戻る" class="text-4xl">×</a>
   <p class="text-red-600"><?= h($error) ?></p>
 
   <form id="post-form" method="post" class="space-y-4 mt-8">
