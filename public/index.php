@@ -39,9 +39,9 @@ require __DIR__ . '/../src/header.php';
 
 <!-- トップ画像 -->
 <div class="h-[28rem] bg-cover bg-center flex items-center justify-center mt-14"
-     style="background-image: url('images/hero.jpg')">
+     style="background-image: url('./images/mainvisual.jpg')">
   <h1 class="font-display text-5xl text-white text-center bg-black/40 px-6 py-6 leading-tight">
-    STUDYABROAD<br>in<br>Salzburg
+    Studyabroad<br>in<br>Salzburg
   </h1>
 </div>
 
