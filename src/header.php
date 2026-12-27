@@ -1,19 +1,29 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" class="scroll-smooth">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>studyabroad.Salzburg</title>
+  <title>Study Abroad in Salzburg</title>
+  <link href="https://fonts.googleapis.com/css2?family=Italiana&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --font-display: "Italiana", serif;
+      --color-brown: #463f3a;
+      --color-beige: #e8dccd;
+      --color-cream: #fffdfa;
+      --color-line: #5b7fa6;
+    }
+  </style>
 </head>
-<body class="bg-stone-100 text-stone-800">
-<div class="max-w-3xl mx-auto bg-white min-h-screen p-6">
-  <header class="bg-amber-900 text-white text-center py-12 rounded">
-    <h1 class="text-3xl font-serif">Study Abroad in Salzburg</h1>
-  </header>
-  <nav class="grid grid-cols-4 gap-2 my-6 text-center text-sm">
-    <a href="diary.php" class="border rounded py-3 hover:bg-stone-100"> 日記</a>
-    <a href="articles.php" class="border rounded py-3 hover:bg-stone-100"> 記事</a>
-    <a href="travel.php" class="border rounded py-3 hover:bg-stone-100"> 旅行記</a>
-    <a href="countries.php" class="border rounded py-3 hover:bg-stone-100"> 国</a>
+<body id="top" class="bg-beige text-brown">
+<?php if (empty($hideNav)): ?>
+<header class="fixed top-0 inset-x-0 z-20 bg-brown text-white">
+  <nav class="max-w-2xl mx-auto flex justify-around py-4 font-display text-lg">
+    <a href="/#diary">Diary</a>
+    <a href="/#article">Article</a>
+    <a href="/#travel">Trips</a>
+    <a href="/#countries">Countries</a>
   </nav>
+</header>
+<?php endif; ?>
