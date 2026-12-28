@@ -1,4 +1,6 @@
 <?php
+require __DIR__ . '/../src/auth.php';
+require_login();
 header('Content-Type: application/json');
 
 $allowed = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
