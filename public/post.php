@@ -1,4 +1,5 @@
 <?php
+require __DIR__ . '/../src/auth.php';
 require __DIR__ . '/../src/db.php';
 require __DIR__ . '/../src/body.php';
 
@@ -21,7 +22,7 @@ require __DIR__ . '/../src/header.php';
   <div class="flex justify-between items-center">
     <a href="/" aria-label="戻る" class="text-4xl">×</a>
 
-    <?php if ($post['image'] && !str_contains($post['body'], $post['image'])): ?>
+    <?php if ($post && is_logged_in()): ?>
       <details class="relative">
         <summary aria-label="メニュー" class="list-none [&::-webkit-details-marker]:hidden cursor-pointer text-3xl px-3">...</summary>
         <div class="absolute right-0 mt-1 w-32 bg-white border rounded-lg shadow-lg overflow-hidden z-10">

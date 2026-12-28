@@ -1,4 +1,5 @@
 <?php
+require __DIR__ . '/../src/auth.php';
 require __DIR__ . '/../src/db.php';
 
 function h(string $s): string {
@@ -22,7 +23,7 @@ function card(array $p, string $class = ''): void { ?>
 function heading(string $text, ?string $type = null): void { ?>
   <div class="relative mb-8">
     <h2 class="font-display text-5xl text-black w-fit mx-auto px-8 pb-1 border-b-2 border-line"><?= h($text) ?></h2>
-    <?php if ($type): ?>
+    <?php if ($type && is_logged_in()): ?>
       <a href="edit.php?type=<?= h($type) ?>" aria-label="新規作成"
          class="absolute right-1 bottom-1 text-3xl font-light leading-none">+</a>
     <?php endif; ?>

@@ -1,4 +1,6 @@
 <?php
+require __DIR__ . '/../src/auth.php';
+require_login();
 require __DIR__ . '/../src/db.php';
 
 // ボタンから送られたとき（POST）だけ削除する
