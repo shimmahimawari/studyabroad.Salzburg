@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/../src/db.php';
+require __DIR__ . '/../src/body.php';
 
 function h(string $s): string {
     return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
@@ -20,7 +21,7 @@ require __DIR__ . '/../src/header.php';
   <div class="flex justify-between items-center">
     <a href="/" aria-label="戻る" class="text-4xl">×</a>
 
-    <?php if ($post): ?>
+    <?php if ($post['image'] && !str_contains($post['body'], $post['image'])): ?>
       <details class="relative">
         <summary aria-label="メニュー" class="list-none [&::-webkit-details-marker]:hidden cursor-pointer text-3xl px-3">...</summary>
         <div class="absolute right-0 mt-1 w-32 bg-white border rounded-lg shadow-lg overflow-hidden z-10">
@@ -42,7 +43,7 @@ require __DIR__ . '/../src/header.php';
     <?php if ($post['image']): ?>
       <img src="<?= h($post['image']) ?>" alt="" class="w-full mb-6">
     <?php endif; ?>
-    <p class="whitespace-pre-wrap leading-relaxed"><?= h($post['body']) ?></p>
+    <div class="whitespace-pre-wrap leading-relaxed"><?= render_body($post['body']) ?></div>
   <?php else: ?>
     <p class="mt-8">投稿が見つかりません</p>
   <?php endif; ?>

@@ -1,5 +1,6 @@
 <?php
 require __DIR__ . '/../src/db.php';
+require __DIR__ . '/../src/body.php';
 
 function h(string $s): string {
     return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
@@ -26,16 +27,24 @@ $body = trim($_POST['body'] ?? $post['body'] ?? '');
 $date = $_POST['post_date'] ?? $post['post_date'] ?? date('Y-m-d');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // 本文の1枚目の写真をカード用にする
+    preg_match('#\[img:(uploadimages/[a-f0-9]{16}\.(?:jpg|png|webp))\]#', $body, $m);
+    $image = $m[1] ?? null;
+    // 前の方法で保存した写真は残す
+    if (!$image && $post && $post['image'] && !str_contains($post['body'], $post['image'])) {
+        $image = $post['image'];
+    }
+
     if (!isset($types[$type]) || $title === '' || $body === '' || $date === '') {
         $error = 'すべての項目を入力してください';
     } elseif ($id) {
-        $stmt = $pdo->prepare('UPDATE posts SET type = ?, title = ?, body = ?, post_date = ? WHERE id = ?');
-        $stmt->execute([$type, $title, $body, $date, $id]);
+        $stmt = $pdo->prepare('UPDATE posts SET type = ?, title = ?, body = ?, image = ?, post_date = ? WHERE id = ?');
+        $stmt->execute([$type, $title, $body, $image, $date, $id]);
         header("Location: /post.php?id={$id}");
         exit;
     } else {
-        $stmt = $pdo->prepare('INSERT INTO posts (type, title, body, post_date) VALUES (?, ?, ?, ?)');
-        $stmt->execute([$type, $title, $body, $date]);
+        $stmt = $pdo->prepare('INSERT INTO posts (type, title, body, image, post_date) VALUES (?, ?, ?, ?, ?)');
+        $stmt->execute([$type, $title, $body, $image, $date]);
         header('Location: /');
         exit;
     }
@@ -65,25 +74,26 @@ require __DIR__ . '/../src/header.php';
     </label>
 
     <div>
-  <div id="editor" contenteditable="true" role="textbox" aria-label="本文"
-       class="min-h-80 border rounded-3xl p-4 pb-16 whitespace-pre-wrap"><?= h($body) ?></div>
-  <div class="sticky bottom-16 -mt-14 h-14 flex items-center justify-end pr-3 pointer-events-none">
-    <label class="pointer-events-auto cursor-pointer bg-brown text-white rounded-full px-4 py-2 text-sm">
-      Picture
-      <input id="photo" type="file" accept="image/*" class="hidden">
-    </label>
-  </div>
-</div>
-<input type="hidden" name="body" id="body">
+      <div id="editor" contenteditable="true" role="textbox" aria-label="本文"
+           class="min-h-80 border rounded-3xl p-4 pb-16 whitespace-pre-wrap"><?= render_body($body) ?></div>
+      <div class="sticky bottom-16 -mt-14 h-14 flex items-center justify-end pr-3 pointer-events-none">
+        <label class="pointer-events-auto cursor-pointer bg-brown text-white rounded-full px-4 py-2 text-sm italic">
+          Picture
+          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+        </label>
+      </div>
+    </div>
+    <input type="hidden" name="body" id="body">
 
     <div class="text-right">
-      <button type="submit" class="bg-brown text-white font-display text-lg px-4 py-2">Post</button>
+      <button id="submit" type="submit" class="bg-brown text-white font-display text-lg px-4 py-2 disabled:opacity-50">Post</button>
     </div>
   </form>
 </main>
 
 <script>
 const editor = document.getElementById('editor');
+const submitButton = document.getElementById('submit');
 let savedRange = null;
 
 // カーソルの位置を覚えておく
@@ -94,38 +104,54 @@ document.addEventListener('selectionchange', () => {
   }
 });
 
-// カーソルの位置に写真を入れる
-document.getElementById('photo').addEventListener('change', (e) => {
+// 写真をアップロードして、カーソルの位置に入れる
+document.getElementById('photo').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
+  submitButton.disabled = true;
 
-  const img = document.createElement('img');
-  img.src = URL.createObjectURL(file);
-  img.className = 'block max-w-full my-3 rounded-lg';
-  const br = document.createElement('br');
+  try {
+    const data = new FormData();
+    data.append('photo', file);
+    const response = await fetch('upload.php', { method: 'POST', body: data });
+    if (!response.ok) throw new Error();
+    const { path } = await response.json();
 
-  if (savedRange) {
-    savedRange.deleteContents();
-    savedRange.insertNode(br);
-    savedRange.insertNode(img);
-  } else {
-    editor.append(img, br);
+    const img = document.createElement('img');
+    img.src = path;
+    img.dataset.path = path;
+    img.className = 'block max-w-full my-3 rounded-lg';
+    const br = document.createElement('br');
+
+    if (savedRange) {
+      savedRange.deleteContents();
+      savedRange.insertNode(br);
+      savedRange.insertNode(img);
+    } else {
+      editor.append(img, br);
+    }
+
+    const range = document.createRange();
+    range.setStartAfter(br);
+    range.collapse(true);
+    editor.focus();
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+  } catch {
+    alert('写真を追加できませんでした（10MBまでのJPG・PNG・WebP）');
+  } finally {
+    submitButton.disabled = false;
+    e.target.value = '';
   }
-
-  const range = document.createRange();
-  range.setStartAfter(br);
-  range.collapse(true);
-  editor.focus();
-  window.getSelection().removeAllRanges();
-  window.getSelection().addRange(range);
-  e.target.value = '';
 });
 
-// 送信前に本文の文字を取り出す
+// 送信前に、写真を目印に変えて本文を取り出す
 document.getElementById('post-form').addEventListener('submit', () => {
+  editor.querySelectorAll('img').forEach((img) => {
+    img.replaceWith(img.dataset.path ? `[img:${img.dataset.path}]` : '');
+  });
   document.getElementById('body').value = editor.innerText;
 });
-
 </script>
 <footer class="fixed bottom-0 inset-x-0 z-20 h-12 bg-brown text-white text-sm flex items-center justify-center">© Hima</footer>
 </body>
