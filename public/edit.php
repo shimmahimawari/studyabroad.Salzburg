@@ -228,12 +228,48 @@ editor.addEventListener('paste', (e) => {
   if (files.length && !text) {
     addPhotos(files);
   } else {
-    document.execCommand('insertText', false, text);
+    const selection = window.getSelection();
+    const range = selection.getRangeAt(0);
+    const node = document.createTextNode(text.replace(/\r\n?/g, '\n'));
+    range.deleteContents();
+    range.insertNode(node);
+    selection.collapse(node, node.length);
   }
 });
 
-// ドラッグ＆ドロップした写真もアップロードする
+// 本文内の写真のドラッグは移動、外からの写真はアップロード
+let dragged = null;
+
+editor.addEventListener('dragstart', (e) => {
+  dragged = e.target.tagName === 'IMG' ? e.target : null;
+});
+editor.addEventListener('dragend', () => {
+  dragged = null;
+});
+
 editor.addEventListener('drop', (e) => {
+  if (dragged) {
+    e.preventDefault();
+
+    // 指を離した場所を調べる
+    let range = null;
+    if (document.caretRangeFromPoint) {
+      range = document.caretRangeFromPoint(e.clientX, e.clientY);
+    } else if (document.caretPositionFromPoint) {
+      const pos = document.caretPositionFromPoint(e.clientX, e.clientY);
+      range = document.createRange();
+      range.setStart(pos.offsetNode, pos.offset);
+    }
+
+    // 写真をそのまま移動する（大きさは変わらない）
+    if (range && editor.contains(range.startContainer)) {
+      range.insertNode(dragged);
+    }
+    dragged = null;
+    placeHandle();
+    return;
+  }
+
   if (!e.dataTransfer.files.length) return;
   e.preventDefault();
   addPhotos([...e.dataTransfer.files]);
@@ -333,6 +369,13 @@ cropOk.addEventListener('click', () => {
     }
   }, 'image/jpeg', 0.9);
 });
+  // Enterで改行を1つだけ入れる
+  editor.addEventListener('beforeinput', (e) => {
+    if (e.inputType === 'insertParagraph') {
+      e.preventDefault();
+      document.execCommand('insertLineBreak');
+    }
+  });
 </script>
 <footer class="fixed bottom-0 inset-x-0 z-20 h-12 bg-brown text-white text-sm flex items-center justify-center">© Hima</footer>
 </body>
