@@ -39,7 +39,7 @@ require __DIR__ . '/../src/header.php';
   <?php if ($post): ?>
     <div class="flex items-end justify-between gap-4 mt-8 mb-6 border-b-2 border-line pb-2">
         <h1 class="text-2xl font-semibold min-w-0 break-words"><?= h($post['title']) ?></h1>
-        <p class="text-sm shrink-0"><?= date('Y.n.j', strtotime($post['post_date'])) ?></p>
+        <p class="text-sm shrink-0"><?= date('Y.n.j', strtotime($post['post_date'])) ?><?= !empty($post['end_date']) ? '〜' . date('n.j', strtotime($post['end_date'])) : '' ?></p>
     </div>
     <?php if ($post['image']): ?>
       <img src="<?= h($post['image']) ?>" alt="" class="w-full mb-6">

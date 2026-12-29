@@ -8,7 +8,6 @@ function h(string $s): string {
     return htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
 }
 
-// URLにidがあれば編集、なければ新規作成
 $id = (int) ($_GET['id'] ?? 0);
 $post = null;
 if ($id) {
@@ -27,26 +26,30 @@ $type = $_POST['type'] ?? $post['type'] ?? $_GET['type'] ?? 'diary';
 $title = trim($_POST['title'] ?? $post['title'] ?? '');
 $body = trim($_POST['body'] ?? $post['body'] ?? '');
 $date = $_POST['post_date'] ?? $post['post_date'] ?? date('Y-m-d');
+$kind = $_POST['trip_kind'] ?? (empty($post['end_date']) ? 'day' : 'stay');
+$end = $_POST['end_date'] ?? $post['end_date'] ?? '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // 本文の1枚目の写真をカード用にする
+    $endDate = ($type === 'travel' && $kind === 'stay') ? $end : null;
+
     preg_match('#\[img:(uploadimages/[a-f0-9]{16}\.(?:jpg|png|webp))[|\]]#', $body, $m);
     $image = $m[1] ?? null;
-    // 前の方法で保存した写真は残す
     if (!$image && $post && $post['image'] && !str_contains($post['body'], $post['image'])) {
         $image = $post['image'];
     }
 
     if (!isset($types[$type]) || $title === '' || $body === '' || $date === '') {
         $error = 'すべての項目を入力してください';
+    } elseif ($endDate !== null && ($endDate === '' || $endDate < $date)) {
+        $error = '終了日は開始日以降にしてください';
     } elseif ($id) {
-        $stmt = $pdo->prepare('UPDATE posts SET type = ?, title = ?, body = ?, image = ?, post_date = ? WHERE id = ?');
-        $stmt->execute([$type, $title, $body, $image, $date, $id]);
+        $stmt = $pdo->prepare('UPDATE posts SET type = ?, title = ?, body = ?, image = ?, post_date = ?, end_date = ? WHERE id = ?');
+        $stmt->execute([$type, $title, $body, $image, $date, $endDate, $id]);
         header("Location: /post.php?id={$id}");
         exit;
     } else {
-        $stmt = $pdo->prepare('INSERT INTO posts (type, title, body, image, post_date) VALUES (?, ?, ?, ?, ?)');
-        $stmt->execute([$type, $title, $body, $image, $date]);
+        $stmt = $pdo->prepare('INSERT INTO posts (type, title, body, image, post_date, end_date) VALUES (?, ?, ?, ?, ?, ?)');
+        $stmt->execute([$type, $title, $body, $image, $date, $endDate]);
         header('Location: /');
         exit;
     }
@@ -68,36 +71,74 @@ require __DIR__ . '/../src/header.php';
       <?php endforeach; ?>
     </div>
 
-    <label class="block font-display text-lg">Date
-      <input type="date" name="post_date" value="<?= h($date) ?>" required class="block w-full border rounded-full px-4 py-1 font-sans text-base">
-    </label>
+    <div id="trip-kind" class="flex gap-6">
+      <label><input type="radio" name="trip_kind" value="day" <?= $kind === 'day' ? 'checked' : '' ?>> 日帰り</label>
+      <label><input type="radio" name="trip_kind" value="stay" <?= $kind === 'stay' ? 'checked' : '' ?>> 連泊</label>
+    </div>
+
+    <div class="flex gap-4">
+      <label class="block flex-1 font-display text-lg"><span id="date-label">Date</span>
+        <input type="date" name="post_date" value="<?= h($date) ?>" required class="block w-full border rounded-full px-4 py-1 font-sans text-base">
+      </label>
+      <label id="end-box" class="block flex-1 font-display text-lg">To
+        <input type="date" name="end_date" value="<?= h($end) ?>" class="block w-full border rounded-full px-4 py-1 font-sans text-base">
+      </label>
+    </div>
+
     <label class="block font-display text-lg">Title
       <input type="text" name="title" value="<?= h($title) ?>" maxlength="100" required class="block w-full border rounded-full px-4 py-1 font-sans text-base">
     </label>
 
     <div class="relative">
       <div id="editor" contenteditable="true" role="textbox" aria-label="本文"
-           class="min-h-80 border rounded-3xl p-4 pb-16 whitespace-pre-wrap"><?= render_body($body) ?></div>
-      <div class="sticky bottom-16 -mt-14 h-14 flex items-center justify-end pr-3 pointer-events-none">
-        <label class="pointer-events-auto cursor-pointer bg-brown text-white rounded-full px-4 py-2 text-sm italic">
-          Picture
-          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden">
-        </label>
-      </div>
+           class="min-h-80 border rounded-3xl p-4 whitespace-pre-wrap"><?= render_body($body) ?></div>
       <div id="handle" class="hidden absolute w-6 h-6 rounded-full bg-brown border-2 border-white cursor-nwse-resize touch-none z-10"></div>
     </div>
     <input type="hidden" name="body" id="body">
 
-    <div class="text-right">
-      <button id="submit" type="submit" class="bg-brown text-white font-display text-lg px-4 py-2 disabled:opacity-50">Post</button>
+    <!-- スクロールしても下に固定されるボタン -->
+    <div class="sticky bottom-14 z-10 flex items-center gap-3 bg-cream py-2">
+      <?php foreach ([2 => '小', 3 => '中', 5 => '大'] as $size => $label): ?>
+        <button type="button" data-size="<?= $size ?>" class="w-10 h-10 border border-brown rounded-full"><?= $label ?></button>
+      <?php endforeach; ?>
+      <label class="cursor-pointer bg-brown text-white rounded-full px-4 py-2 text-sm italic">
+        Picture
+        <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden">
+      </label>
+      <button id="submit" type="submit" class="ml-auto bg-brown text-white font-display text-lg px-4 py-2 disabled:opacity-50">Post</button>
     </div>
   </form>
 </main>
 
 <script>
+const form = document.getElementById('post-form');
 const editor = document.getElementById('editor');
 const submitButton = document.getElementById('submit');
+const handle = document.getElementById('handle');
 let savedRange = null;
+let selected = null;
+
+// Tripのときだけ日帰り・連泊を出す
+function updateDates() {
+  const trip = form.elements.type.value === 'travel';
+  const stay = trip && form.elements.trip_kind.value === 'stay';
+  document.getElementById('trip-kind').classList.toggle('hidden', !trip);
+  document.getElementById('end-box').classList.toggle('hidden', !stay);
+  document.getElementById('date-label').textContent = stay ? 'From' : 'Date';
+  form.elements.end_date.required = stay;
+  form.elements.end_date.disabled = !stay;
+}
+form.addEventListener('change', updateDates);
+updateDates();
+
+// 文字の大きさ
+document.querySelectorAll('[data-size]').forEach((button) => {
+  button.addEventListener('mousedown', (e) => e.preventDefault());
+  button.addEventListener('click', () => {
+    editor.focus();
+    document.execCommand('fontSize', false, button.dataset.size);
+  });
+});
 
 // カーソルの位置を覚えておく
 document.addEventListener('selectionchange', () => {
@@ -107,13 +148,9 @@ document.addEventListener('selectionchange', () => {
   }
 });
 
-// 写真をアップロードして、カーソルの位置に順番に入れる
-document.getElementById('photo').addEventListener('change', async (e) => {
-  const files = [...e.target.files];
-  if (files.length === 0) return;
+// 写真をアップロードして本文に入れる
+async function addPhotos(files) {
   submitButton.disabled = true;
-
-  // カーソルがなければ本文の最後に入れる
   let range = savedRange;
   if (!range) {
     range = document.createRange();
@@ -148,14 +185,34 @@ document.getElementById('photo').addEventListener('change', async (e) => {
 
   savedRange = range;
   submitButton.disabled = false;
-  e.target.value = '';
   if (failed) alert(`${failed}枚の写真を追加できませんでした（10MBまでのJPG・PNG・WebP）`);
+}
+
+document.getElementById('photo').addEventListener('change', async (e) => {
+  await addPhotos([...e.target.files]);
+  e.target.value = '';
+});
+
+// コピペ：写真はアップロード、文章は文字だけ貼る
+editor.addEventListener('paste', (e) => {
+  e.preventDefault();
+  const files = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'));
+  const text = e.clipboardData.getData('text/plain');
+  if (files.length && !text) {
+    addPhotos(files);
+  } else {
+    document.execCommand('insertText', false, text);
+  }
+});
+
+// ドラッグ＆ドロップした写真もアップロードする
+editor.addEventListener('drop', (e) => {
+  if (!e.dataTransfer.files.length) return;
+  e.preventDefault();
+  addPhotos([...e.dataTransfer.files]);
 });
 
 // 写真の大きさをドラッグで変える
-const handle = document.getElementById('handle');
-let selected = null;
-
 function placeHandle() {
   if (!selected || !editor.contains(selected)) {
     handle.classList.add('hidden');
@@ -177,23 +234,27 @@ handle.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   handle.setPointerCapture(e.pointerId);
 });
-
 handle.addEventListener('pointermove', (e) => {
   if (!selected || !handle.hasPointerCapture(e.pointerId)) return;
   const style = getComputedStyle(editor);
   const maxWidth = editor.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const width = e.clientX - selected.getBoundingClientRect().left;
-  const percent = Math.min(100, Math.max(20, Math.round((width / maxWidth) * 100)));
-  selected.style.width = `${percent}%`;
+  selected.style.width = `${Math.min(100, Math.max(20, Math.round((width / maxWidth) * 100)))}%`;
   placeHandle();
 });
 
-// 送信前に、写真を目印に変えて本文を取り出す
-document.getElementById('post-form').addEventListener('submit', () => {
+// 送信前に、写真と太字を目印に変える
+form.addEventListener('submit', () => {
   editor.querySelectorAll('img').forEach((img) => {
     const width = parseInt(img.style.width);
     const size = width ? `|${width}` : '';
     img.replaceWith(img.dataset.path ? `[img:${img.dataset.path}${size}]` : '');
+  });
+  editor.querySelectorAll('font[size]').forEach((el) => {
+    el.replaceWith(`[size:${el.getAttribute('size')}]`, ...el.childNodes, '[/size]');
+  });
+  editor.querySelectorAll('b, strong').forEach((el) => {
+    el.replaceWith('[b]', ...el.childNodes, '[/b]');
   });
   document.getElementById('body').value = editor.innerText;
 });

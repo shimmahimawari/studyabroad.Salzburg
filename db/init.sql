@@ -7,11 +7,12 @@ CREATE TABLE posts (
   body TEXT NOT NULL,
   image VARCHAR(255),
   post_date DATE NOT NULL
+  end_date DATE NULL
 );
 
 CREATE TABLE countries (
   id INT AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(50) NOT NULL,
-  code CHAR(2) NOT NULL UNIQUE,
+  sort_order INT NOT NULL DEFAULT 0,
   visited_on DATE
 );
