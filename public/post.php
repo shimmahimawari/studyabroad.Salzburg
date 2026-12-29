@@ -18,7 +18,7 @@ if (!$post) {
 
 require __DIR__ . '/../src/header.php';
 ?>
-<main class="w-[70%] mx-auto bg-cream min-h-screen px-6 sm:px-12 pt-20 pb-20">
+<main class="w-[50%] mx-auto bg-cream min-h-screen px-6 sm:px-12 pt-20 pb-20">
   <div class="flex justify-between items-center">
     <a href="/" aria-label="戻る" class="text-4xl">×</a>
 
