@@ -2,7 +2,7 @@
 function render_body(string $body): string {
     $html = htmlspecialchars($body, ENT_QUOTES, 'UTF-8');
     $html = preg_replace('#\[b\](.*?)\[/b\]#s', '<strong>$1</strong>', $html);
-    $html = preg_replace('#\[size:([235])\]#', '<font size="$1">', $html);
+    $html = preg_replace('#\[size:([2345])\]#', '<font size="$1">', $html);
     $html = str_replace('[/size]', '</font>', $html);
 
     return preg_replace_callback(

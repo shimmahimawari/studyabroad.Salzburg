@@ -97,9 +97,9 @@ require __DIR__ . '/../src/header.php';
     <input type="hidden" name="body" id="body">
 
     <!-- スクロールしても下に固定されるボタン -->
-    <div class="sticky bottom-14 z-10 flex items-center gap-3 bg-cream py-2">
-      <?php foreach ([2 => '小', 3 => '中', 5 => '大'] as $size => $label): ?>
-        <button type="button" data-size="<?= $size ?>" class="w-10 h-10 border border-brown rounded-full"><?= $label ?></button>
+    <div class="sticky bottom-14 z-10 flex flex-wrap items-center gap-3 bg-cream py-2">
+      <?php foreach ([2 => '小', 3 => '本文', 4 => '小見出し', 5 => '見出し'] as $size => $label): ?>
+        <button type="button" data-size="<?= $size ?>" class="h-10 px-3 text-sm border border-brown rounded-full"><?= $label ?></button>
       <?php endforeach; ?>
       <label class="cursor-pointer bg-brown text-white rounded-full px-4 py-2 text-sm italic">
         Picture
