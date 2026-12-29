@@ -13,18 +13,18 @@ function card(array $p, string $class = ''): void { ?>
            data-title="<?= h($p['title']) ?>">
     <a href="post.php?id=<?= (int) $p['id'] ?>" class="block">
       <img src="<?= h($p['image'] ?? 'images/sample.jpg') ?>" alt="" class="w-full aspect-[4/3] object-cover">
-      <p class="text-xs mt-2"><?= date('n.j', strtotime($p['post_date'])) ?></p>
+      <p class="text-xs mt-2"><?= date('n.j', strtotime($p['post_date'])) ?><?= !empty($p['end_date']) ? '〜' . date('n.j', strtotime($p['end_date'])) : '' ?></p>
       <p><?= h($p['title']) ?></p>
     </a>
   </article>
 <?php }
 
-// 見出し（$typeを渡すと右側に＋を表示する）
+// 見出し
 function heading(string $text, ?string $type = null): void { ?>
   <div class="relative mb-8">
     <h2 class="font-display text-5xl text-black w-fit mx-auto px-8 pb-1 border-b-2 border-line"><?= h($text) ?></h2>
     <?php if ($type && is_logged_in()): ?>
-      <a href="edit.php?type=<?= h($type) ?>" aria-label="新規作成"
+      <a href="<?= $type === 'country' ? 'country.php' : 'edit.php?type=' . h($type) ?>" aria-label="新規作成"
          class="absolute right-1 bottom-1 text-3xl font-light leading-none">+</a>
     <?php endif; ?>
   </div>
@@ -103,7 +103,7 @@ require __DIR__ . '/../src/header.php';
 
   <div class="flex flex-wrap justify-center gap-[4%]">
     <?php
-    $countries = $pdo->query('SELECT name FROM countries ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
+    $countries = $pdo->query('SELECT name FROM countries ORDER BY sort_order, id')->fetchAll(PDO::FETCH_COLUMN);
     $colors = ['#a84343', '#4456a8', '#3f7a4e', '#a88845'];
     $angle = 0;
     foreach ($countries as $i => $name): $color = $colors[$i % 4]; ?>
