@@ -86,20 +86,40 @@ require __DIR__ . '/../src/header.php';
   <?php endforeach; ?>
 
   <section id="countries" class="scroll-mt-20">
-  <?php heading('Countries'); ?>
+  <?php heading('Countries', 'country'); ?>
+
+  <!-- 油絵風の質感 -->
+  <svg width="0" height="0" class="absolute" aria-hidden="true">
+    <filter id="oil" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04 0.09" numOctaves="3" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" xChannelSelector="R" yChannelSelector="G" result="shape"/>
+      <feDiffuseLighting in="noise" surfaceScale="2.5" diffuseConstant="1.2" lighting-color="#ffffff" result="light">
+        <feDistantLight azimuth="225" elevation="55"/>
+      </feDiffuseLighting>
+      <feBlend in="shape" in2="light" mode="multiply"/>
+      <feComposite in2="shape" operator="in"/>
+    </filter>
+  </svg>
+
   <div class="flex flex-wrap justify-center gap-[4%]">
     <?php
-    $countries = [
-        'Austria' => 'bg-[#a84343]',
-        'Slovenia' => 'bg-[#4456a8]',
-        'Italy' => 'bg-[#3f7a4e]',
-        'Czechia' => 'bg-[#a88845]',
-    ];
-    foreach ($countries as $name => $color): ?>
-      <div class="w-[18%] aspect-square rounded-full flex items-center justify-center text-white font-display text-sm sm:text-xl <?= $color ?>">
-        <?= h($name) ?>
-      </div>
-    <?php endforeach; ?>
+    $countries = $pdo->query('SELECT name FROM countries ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
+    $colors = ['#a84343', '#4456a8', '#3f7a4e', '#a88845'];
+    $angle = 0;
+    foreach ($countries as $i => $name): $color = $colors[$i % 4]; ?>
+      <svg viewBox="0 0 100 100" class="w-[18%] drop-shadow-md" role="img" aria-label="<?= h($name) ?>">
+        <g filter="url(#oil)">
+          <!-- ロウの部分 -->
+          <path transform="rotate(<?= $angle ?> 50 50)" fill="<?= $color ?>"
+                d="M50 4C60 3 66 9 74 11S86 22 91 30S95 45 96 53S91 68 87 75S74 84 67 90S50 94 42 95S27 89 19 85S11 71 7 63S6 47 5 39S12 25 17 18S32 12 38 8S45 4 50 4Z"/>
+          <!-- 押し型の輪 -->
+          <circle cx="50" cy="50" r="33" fill="none" stroke="#000" stroke-opacity="0.25" stroke-width="4"/>
+          <circle cx="51" cy="51" r="30" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="1.5"/>
+        </g>
+        <text x="50" y="51" text-anchor="middle" dominant-baseline="central"
+              fill="#fff" font-size="<?= mb_strlen($name) > 9 ? 10 : 14 ?>" style="font-family: var(--font-display)"><?= h($name) ?></text>
+      </svg>
+    <?php $angle += 75; endforeach; ?>
   </div>
 </section>
 </main>
