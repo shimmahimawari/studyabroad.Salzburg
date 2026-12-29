@@ -101,6 +101,7 @@ require __DIR__ . '/../src/header.php';
       <?php foreach ([2 => '小', 3 => '本文', 4 => '小見出し', 5 => '見出し'] as $size => $label): ?>
         <button type="button" data-size="<?= $size ?>" class="h-10 px-3 text-sm border border-brown rounded-full"><?= $label ?></button>
       <?php endforeach; ?>
+      <button type="button" id="crop-open" class="hidden h-10 px-3 text-sm border border-brown rounded-full">切り抜き</button>
       <label class="cursor-pointer bg-brown text-white rounded-full px-4 py-2 text-sm italic">
         Picture
         <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" multiple class="hidden">
@@ -109,6 +110,18 @@ require __DIR__ . '/../src/header.php';
     </div>
   </form>
 </main>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css">
+<script src="https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js"></script>
+
+<dialog id="crop-dialog" class="m-auto w-[90%] max-w-2xl rounded-lg bg-cream p-4 backdrop:bg-black/60">
+  <div class="h-[60vh]">
+    <img id="crop-image" alt="" class="block max-w-full">
+  </div>
+  <div class="flex justify-end gap-3 mt-4">
+    <button type="button" id="crop-cancel" class="border border-brown px-4 py-2">やめる</button>
+    <button type="button" id="crop-ok" class="bg-brown text-white px-4 py-2 disabled:opacity-50">切り抜く</button>
+  </div>
+</dialog>
 
 <script>
 const form = document.getElementById('post-form');
@@ -148,6 +161,20 @@ document.addEventListener('selectionchange', () => {
   }
 });
 
+// 送る前に、長い辺を1600pxまでに縮小する
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.8));
+}
+
 // 写真をアップロードして本文に入れる
 async function addPhotos(files) {
   submitButton.disabled = true;
@@ -158,13 +185,13 @@ async function addPhotos(files) {
     range.collapse(false);
   }
 
-  let failed = 0;
+  const errors = [];
   for (const file of files) {
     try {
       const data = new FormData();
-      data.append('photo', file);
+      data.append('photo', await shrink(file), 'photo.jpg');
       const response = await fetch('upload.php', { method: 'POST', body: data });
-      if (!response.ok) throw new Error();
+      if (!response.ok) throw new Error(`サーバーエラー ${response.status}`);
       const { path } = await response.json();
 
       const img = document.createElement('img');
@@ -178,14 +205,14 @@ async function addPhotos(files) {
       range.insertNode(img);
       range.setStartAfter(br);
       range.collapse(true);
-    } catch {
-      failed++;
+    } catch (error) {
+      errors.push(error.message);
     }
   }
 
   savedRange = range;
   submitButton.disabled = false;
-  if (failed) alert(`${failed}枚の写真を追加できませんでした（10MBまでのJPG・PNG・WebP）`);
+  if (errors.length) alert(`写真を追加できませんでした\n${errors.join('\n')}`);
 }
 
 document.getElementById('photo').addEventListener('change', async (e) => {
@@ -257,6 +284,54 @@ form.addEventListener('submit', () => {
     el.replaceWith('[b]', ...el.childNodes, '[/b]');
   });
   document.getElementById('body').value = editor.innerText;
+});
+// 写真の切り抜き
+const cropOpen = document.getElementById('crop-open');
+const cropDialog = document.getElementById('crop-dialog');
+const cropImage = document.getElementById('crop-image');
+const cropOk = document.getElementById('crop-ok');
+let cropper = null;
+let target = null;
+
+// 写真を選んでいるときだけボタンを出す
+editor.addEventListener('click', () => cropOpen.classList.toggle('hidden', !selected));
+
+cropOpen.addEventListener('click', () => {
+  if (!selected || !editor.contains(selected)) return;
+  target = selected;
+  cropImage.src = target.src;
+  cropDialog.showModal();
+  cropper = new Cropper(cropImage, { viewMode: 1, autoCropArea: 1 });
+});
+
+document.getElementById('crop-cancel').addEventListener('click', () => cropDialog.close());
+cropDialog.addEventListener('close', () => {
+  cropper?.destroy();
+  cropper = null;
+});
+
+cropOk.addEventListener('click', () => {
+  cropOk.disabled = true;
+  const canvas = cropper.getCroppedCanvas({ maxWidth: 2000, maxHeight: 2000, fillColor: '#fff' });
+
+  canvas.toBlob(async (blob) => {
+    try {
+      const data = new FormData();
+      data.append('photo', blob, 'crop.jpg');
+      const response = await fetch('upload.php', { method: 'POST', body: data });
+      if (!response.ok) throw new Error();
+      const { path } = await response.json();
+
+      target.onload = placeHandle;
+      target.src = path;
+      target.dataset.path = path;
+      cropDialog.close();
+    } catch {
+      alert('切り抜いた写真を保存できませんでした');
+    } finally {
+      cropOk.disabled = false;
+    }
+  }, 'image/jpeg', 0.9);
 });
 </script>
 <footer class="fixed bottom-0 inset-x-0 z-20 h-12 bg-brown text-white text-sm flex items-center justify-center">© Hima</footer>
