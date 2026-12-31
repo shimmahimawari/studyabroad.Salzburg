@@ -28,12 +28,13 @@ $body = trim($_POST['body'] ?? $post['body'] ?? '');
 $date = $_POST['post_date'] ?? $post['post_date'] ?? date('Y-m-d');
 $kind = $_POST['trip_kind'] ?? (empty($post['end_date']) ? 'day' : 'stay');
 $end = $_POST['end_date'] ?? $post['end_date'] ?? '';
+$thumb = $_POST['thumb'] ?? $post['image'] ?? '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $endDate = ($type === 'travel' && $kind === 'stay') ? $end : null;
 
-    preg_match('#\[img:(uploadimages/[a-f0-9]{16}\.(?:jpg|png|webp))[|\]]#', $body, $m);
-    $image = $m[1] ?? null;
+    preg_match_all('#\[img:(uploadimages/[a-f0-9]{16}\.(?:jpg|png|webp))[|\]]#', $body, $m);
+    $image = in_array($thumb, $m[1], true) ? $thumb : ($m[1][0] ?? null);
     if (!$image && $post && $post['image'] && !str_contains($post['body'], $post['image'])) {
         $image = $post['image'];
     }
@@ -57,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 require __DIR__ . '/../src/header.php';
 ?>
-<main class="w-[5gi0%] mx-auto mt-12 bg-cream min-h-[calc(100vh-1rem)] px-6 sm:px-12 pt-4 pb-28">
+<main class="w-[50%] mx-auto mt-12 bg-cream min-h-[calc(100vh-1rem)] px-6 sm:px-12 pt-4 pb-28">
   <a href="/" aria-label="戻る" class="text-4xl">×</a>
   <p class="text-red-600"><?= h($error) ?></p>
 
@@ -95,12 +96,14 @@ require __DIR__ . '/../src/header.php';
       <div id="handle" class="hidden absolute w-6 h-6 rounded-full bg-brown border-2 border-white cursor-nwse-resize touch-none z-10"></div>
     </div>
     <input type="hidden" name="body" id="body">
+    <input type="hidden" name="thumb" id="thumb" value="<?= h($thumb) ?>">
 
     <!-- スクロールしても下に固定されるボタン -->
     <div class="sticky bottom-14 z-10 flex flex-wrap items-center gap-3 bg-cream py-2">
       <?php foreach ([2 => '小', 3 => '本文', 4 => '小見出し', 5 => '見出し'] as $size => $label): ?>
         <button type="button" data-size="<?= $size ?>" class="h-10 px-3 text-sm border border-brown rounded-full"><?= $label ?></button>
       <?php endforeach; ?>
+      <button type="button" id="thumb-set" class="hidden h-10 px-3 text-sm border border-brown rounded-full">サムネにする</button>
       <button type="button" id="crop-open" class="hidden h-10 px-3 text-sm border border-brown rounded-full">切り抜き</button>
       <label class="cursor-pointer bg-brown text-white rounded-full px-4 py-2 text-sm italic">
         Picture
@@ -375,6 +378,31 @@ cropOk.addEventListener('click', () => {
       e.preventDefault();
       document.execCommand('insertLineBreak');
     }
+  });
+  // サムネイルを選ぶ
+  const thumbButton = document.getElementById('thumb-set');
+  const thumbInput = document.getElementById('thumb');
+  let thumbImg = [...editor.querySelectorAll('img')].find((img) => img.dataset.path === thumbInput.value) || null;
+
+  // 選んでいるサムネに青い枠を付ける
+  function markThumb() {
+    editor.querySelectorAll('img').forEach((img) => {
+      img.classList.toggle('ring-4', img === thumbImg);
+      img.classList.toggle('ring-line', img === thumbImg);
+    });
+  }
+  markThumb();
+
+  editor.addEventListener('click', () => thumbButton.classList.toggle('hidden', !selected));
+
+  thumbButton.addEventListener('click', () => {
+    if (!selected || !editor.contains(selected)) return;
+    thumbImg = selected;
+    markThumb();
+  });
+
+  form.addEventListener('submit', () => {
+    thumbInput.value = thumbImg ? thumbImg.dataset.path : '';
   });
 </script>
 <footer class="fixed bottom-0 inset-x-0 z-20 h-12 bg-brown text-white text-sm flex items-center justify-center">© Hima</footer>

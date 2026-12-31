@@ -41,7 +41,11 @@ require __DIR__ . '/../src/header.php';
         <h1 class="text-2xl font-semibold min-w-0 break-words"><?= h($post['title']) ?></h1>
         <p class="text-sm shrink-0"><?= date('Y.n.j', strtotime($post['post_date'])) ?><?= !empty($post['end_date']) ? '〜' . date('n.j', strtotime($post['end_date'])) : '' ?></p>
     </div>
-    <?php if ($post['image']): ?>
+    <?php
+    // 本文の先頭がサムネの写真かを調べる
+    $start = preg_replace('#^(\s|\[size:\d\]|\[/size\]|\[b\]|\[/b\])+#', '', $post['body']);
+    ?>
+    <?php if ($post['image'] && !str_starts_with($start, '[img:' . $post['image'])): ?>
       <img src="<?= h($post['image']) ?>" alt="" class="w-full mb-6">
     <?php endif; ?>
     <div class="whitespace-pre-wrap leading-relaxed"><?= render_body($post['body']) ?></div>
